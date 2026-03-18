@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulyator</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+        }
+        .calculator {
+            background: #2c3e50;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            padding: 30px;
+            width: 100%;
+            max-width: 320px;
+            position: relative;
+        }
+        .calculator::before {
+            content: '';
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60%;
+            height: 4px;
+            background: #34495e;
+            border-radius: 2px;
+        }
+        .display {
+            background: #1e272e;
+            color: #fff;
+            font-size: 2.5em;
+            font-weight: 300;
+            text-align: right;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+            border: 1px solid #34495e;
+        }
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(5, minmax(60px, auto));
+            grid-template-areas:
+                "clear divide multiply minus"
+                "seven eight nine plus"
+                "four five six equals"
+                "one two three equals"
+                "zero zero dot equals";
+            gap: 15px;
+        }
+
+        .buttons [data-area="clear"] { grid-area: clear; }
+        .buttons [data-area="divide"] { grid-area: divide; }
+        .buttons [data-area="multiply"] { grid-area: multiply; }
+        .buttons [data-area="minus"] { grid-area: minus; }
+        .buttons [data-area="seven"] { grid-area: seven; }
+        .buttons [data-area="eight"] { grid-area: eight; }
+        .buttons [data-area="nine"] { grid-area: nine; }
+        .buttons [data-area="plus"] { grid-area: plus; }
+        .buttons [data-area="four"] { grid-area: four; }
+        .buttons [data-area="five"] { grid-area: five; }
+        .buttons [data-area="six"] { grid-area: six; }
+        .buttons [data-area="one"] { grid-area: one; }
+        .buttons [data-area="two"] { grid-area: two; }
+        .buttons [data-area="three"] { grid-area: three; }
+        .buttons [data-area="zero"] { grid-area: zero; }
+        .buttons [data-area="dot"] { grid-area: dot; }
+        .buttons [data-area="equals"] { grid-area: equals; }
+        button {
+            background: #34495e;
+            color: #ecf0f1;
+            border: none;
+            border-radius: 15px;
+            font-size: 1.8em;
+            font-weight: 500;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+        button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s;
+        }
+        button:hover::before {
+            left: 100%;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
+        }
+        button:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+        .operator {
+            background: #e67e22;
+            color: #fff;
+        }
+        .operator:hover {
+            background: #d35400;
+        }
+        .equals {
+            background: #27ae60;
+            color: #fff;
+            grid-row: span 2;
+            grid-column: 4;
+        }
+        .equals:hover {
+            background: #229954;
+        }
+        .clear {
+            background: #e74c3c;
+            color: #fff;
+        }
+        .clear:hover {
+            background: #c0392b;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <div class="display">0</div>
+        <div class="buttons">
+            <button class="clear">AC</button>
+            <button class="operator">/</button>
+            <button class="operator">*</button>
+            <button class="operator">-</button>
+            <button>7</button>
+            <button>8</button>
+            <button>9</button>
+            <button class="operator">+</button>
+            <button>4</button>
+            <button>5</button>
+            <button>6</button>
+            <button class="equals">=</button>
+            <button>1</button>
+            <button>2</button>
+            <button>3</button>
+            <button class="zero">0</button>
+            <button>.</button>
+        </div>
+    </div>
+
+    <script>
+        const display = document.querySelector('.display');
+        const buttons = document.querySelectorAll('.buttons button');
+
+        const updateDisplay = (value) => {
+            display.textContent = value;
+        };
+
+        const sanitizeExpression = (expr) => {
+            // Allow only digits, operators, decimal point, and parentheses
+            const sanitized = expr.replace(/[^0-9+\-*/().]/g, '');
+            // Prevent consecutive operators except minus (for negative numbers)
+            return sanitized.replace(/([+\-*/.]){2,}/g, (match) => match.slice(-1));
+        };
+
+        const evaluateExpression = (expr) => {
+            try {
+                const sanitized = sanitizeExpression(expr);
+                if (!sanitized) return '0';
+                // Use Function to evaluate safely with limited scope
+                // eslint-disable-next-line no-new-func
+                const result = Function(`"use strict"; return (${sanitized})`)();
+                if (result === Infinity || result === -Infinity || Number.isNaN(result)) {
+                    return 'Error';
+                }
+                return String(result);
+            } catch {
+                return 'Error';
+            }
+        };
+
+        let current = '0';
+
+        const setValue = (value) => {
+            if (current === '0' && value !== '.') {
+                current = value;
+            } else {
+                current += value;
+            }
+            updateDisplay(current);
+        };
+
+        buttons.forEach((button) => {
+            button.addEventListener('click', () => {
+                const value = button.textContent.trim();
+
+                if (button.classList.contains('clear')) {
+                    current = '0';
+                    updateDisplay(current);
+                    return;
+                }
+
+                if (button.classList.contains('equals')) {
+                    current = evaluateExpression(current);
+                    updateDisplay(current);
+                    return;
+                }
+
+                setValue(value);
+            });
+        });
+
+        // Allow keyboard input for convenience
+        document.addEventListener('keydown', (event) => {
+            const allowedKeys = '0123456789+-*/.=()';
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                current = evaluateExpression(current);
+                updateDisplay(current);
+                return;
+            }
+            if (event.key === 'Backspace') {
+                event.preventDefault();
+                current = current.slice(0, -1) || '0';
+                updateDisplay(current);
+                return;
+            }
+            if (allowedKeys.includes(event.key)) {
+                event.preventDefault();
+                if (event.key === '=') {
+                    current = evaluateExpression(current);
+                } else {
+                    setValue(event.key);
+                }
+            }
+        });
+    </script>
+</body>
+</html>
